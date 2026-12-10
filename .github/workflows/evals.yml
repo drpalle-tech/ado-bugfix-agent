@@ -1,0 +1,132 @@
+# Regression evals: run on every change to the prompt surface (skill, subagents, which also pin the models),
+# the scripts, the golden set or the eval tooling. A change to the judge rubric or judge model also re-checks
+# the judge against the human labels.
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - "skills/**"
+      - "agents/**"
+      - "evals/**"
+      - "config/**"
+      - ".github/workflows/evals.yml"
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "agents/**"
+      - "evals/**"
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "Trials per golden case"
+        default: "3"
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Secret scan and unit tests (free)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Eval tooling unit tests
+        working-directory: evals
+        run: python -m unittest discover -s tests -v
+      - name: PowerShell scripts parse
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { $bad++; $errs | ForEach-Object { Write-Error "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" } }
+          }
+          if ($bad) { exit 1 }
+
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      judge: ${{ steps.f.outputs.judge }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: f
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if git diff --name-only "$base" HEAD 2>/dev/null | grep -Eq '^evals/(judge_rubric\.md|judge\.py|eval\.config\.json)$'; then
+            echo "judge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "judge=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  offline-evals:
+    name: Offline evals (golden set, task success, LLM judge, regression gate)
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # Forks do not get the API key; skip instead of failing.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install tools
+        run: |
+          pip install -r evals/requirements.txt
+          npm install -g @anthropic-ai/claude-code
+      - name: Install the skill under test
+        shell: pwsh
+        run: ./install.ps1 -Eval
+      - name: Run golden set
+        run: python evals/run_offline.py --trials "${{ github.event.inputs.trials || '3' }}" --out evals/results/ci
+      - name: Regression gate against baseline
+        run: python evals/compare_baseline.py evals/results/ci/report.json
+      - name: Publish report
+        if: always()
+        run: cat evals/results/ci/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offline-eval-results
+          path: evals/results/ci
+          retention-days: 30
+
+  judge-calibration:
+    name: Judge still agrees with humans
+    needs: [static, changes]
+    if: ${{ needs.changes.outputs.judge == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r evals/requirements.txt
+      - name: Re-judge the human-labelled sample
+        run: python evals/calibrate.py rejudge --check

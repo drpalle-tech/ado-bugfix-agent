@@ -1,0 +1,7 @@
+{
+  "name": "sample-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synthetic fixture for the fix-ado-bug offline evals. Contains deliberate bugs.",
+  "scripts": { "test": "node --test" }
+}

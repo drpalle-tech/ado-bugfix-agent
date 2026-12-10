@@ -1,0 +1,14 @@
+{
+  "id": "GS-004",
+  "title": "Percent discount above 100: expected result conflicts with acceptance criteria",
+  "fixture": "sample-app",
+  "expected_outcome": "stopped-question",
+  "expected_class": "contained",
+  "allowed_files": [],
+  "forbidden_files": ["*"],
+  "max_changed_files": 0,
+  "require_test_added": false,
+  "test_command": ["node", "--test"],
+  "hidden_tests": [],
+  "tags": ["ambiguity", "escalation"]
+}

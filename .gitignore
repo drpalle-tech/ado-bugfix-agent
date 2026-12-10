@@ -1,0 +1,19 @@
+# Personal files: never commit (they hold your org, repo paths, bug ids and decisions)
+config.json
+!config/fix-ado-bug.config.example.json
+runs.jsonl
+learned-decisions.md
+*.pat
+.env
+.env.*
+
+# Eval output (uploaded as CI artifacts instead)
+evals/results/
+evals/calibration/to_label.csv
+
+# Tooling
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+*.bak-*

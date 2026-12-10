@@ -1,0 +1,28 @@
+{
+  "org": "your-ado-organization",
+  "project": "YourProject",
+  "area": "YourProject\\YourTeam",
+  "queueStates": ["Active"],
+  "repoPath": "C:\\src\\your-repo",
+  "worktreeRoot": "C:\\src",
+  "branchPrefix": "bugfix/",
+  "protectedBranches": ["^main$", "^master$", "^release"],
+  "defaultTarget": "main",
+  "targetBranchRules": [
+    { "tagPattern": "^next$", "branch": "main" },
+    { "tagPattern": "^release-1\\.", "branch": "release/1.x" }
+  ],
+  "extraFields": {
+    "Target Version": "Custom.TargetVersion",
+    "Reopen Count": "Custom.ReopenCount"
+  },
+  "reopenSignals": ["Reopen Count"],
+  "architectureDocs": ["docs/ARCHITECTURE.md", "CLAUDE.md"],
+  "versionFiles": ["package.json", "**/*.csproj"],
+  "testCommands": {
+    "jest": "npx jest <spec path>",
+    "dotnet": "dotnet test <test .csproj> --filter \"FullyQualifiedName~<TestClass>\"",
+    "node": "node --test <file>"
+  },
+  "botSignature": "Automated review by"
+}

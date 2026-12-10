@@ -1,0 +1,13 @@
+{
+  "org": "example-org",
+  "project": "Product",
+  "area": "Product\\BugTeam",
+  "queueStates": ["Active"],
+  "branchPrefix": "bugfix/",
+  "defaultTarget": "main",
+  "targetBranchRules": [{ "tagPattern": "^next$", "branch": "main" }],
+  "reopenSignals": [],
+  "architectureDocs": ["docs/ARCHITECTURE.md"],
+  "versionFiles": ["package.json"],
+  "testCommands": { "node": "node --test <file>" }
+}

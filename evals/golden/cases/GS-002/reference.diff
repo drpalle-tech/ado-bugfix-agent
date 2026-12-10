@@ -1,0 +1,11 @@
+--- a/src/pricing.js
++++ b/src/pricing.js
+@@
+-  if (discount.type === 'fixed') return round2(subtotal - discount.value);
++  if (discount.type === 'fixed') return round2(Math.max(0, subtotal - discount.value));
+--- a/test/pricing.test.js
++++ b/test/pricing.test.js
+@@
++test('fixed discount never goes below zero (bug 900002)', () => {
++  assert.equal(applyDiscount(20, { type: 'fixed', value: 25 }), 0);
++});

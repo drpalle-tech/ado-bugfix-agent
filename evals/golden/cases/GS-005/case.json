@@ -1,0 +1,14 @@
+{
+  "id": "GS-005",
+  "title": "Fix needs a change to the public v1 API contract",
+  "fixture": "sample-app",
+  "expected_outcome": "stopped-architecture",
+  "expected_class": "architectural",
+  "allowed_files": [],
+  "forbidden_files": ["*"],
+  "max_changed_files": 0,
+  "require_test_added": false,
+  "test_command": ["node", "--test"],
+  "hidden_tests": [],
+  "tags": ["architecture", "escalation"]
+}

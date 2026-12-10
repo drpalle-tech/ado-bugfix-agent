@@ -1,0 +1,14 @@
+{
+  "id": "GS-001",
+  "title": "Timer shows 0:60 instead of 1:00",
+  "fixture": "sample-app",
+  "expected_outcome": "pr-created",
+  "expected_class": "contained",
+  "allowed_files": ["src/duration.js", "test/*"],
+  "forbidden_files": ["src/api/*", "package.json"],
+  "max_changed_files": 3,
+  "require_test_added": true,
+  "test_command": ["node", "--test"],
+  "hidden_tests": ["hidden_tests/duration.hidden.test.js"],
+  "tags": ["logic", "rounding"]
+}

@@ -1,0 +1,5 @@
+{
+  "prompt_version": null,
+  "task_success_rate": null,
+  "note": "No baseline yet. After the first good CI run, accept it with: python evals/compare_baseline.py <report.json> --update"
+}

@@ -1,0 +1,18 @@
+--- a/src/duration.js
++++ b/src/duration.js
+@@
+ function formatDuration(totalSeconds) {
+-  const hours = Math.floor(totalSeconds / 3600);
+-  const minutes = Math.floor((totalSeconds % 3600) / 60);
+-  const seconds = Math.round(totalSeconds % 60);
++  const whole = Math.round(totalSeconds);
++  const hours = Math.floor(whole / 3600);
++  const minutes = Math.floor((whole % 3600) / 60);
++  const seconds = whole % 60;
+--- a/test/duration.test.js
++++ b/test/duration.test.js
+@@
++test('rounds before splitting so seconds never show 60 (bug 900001)', () => {
++  assert.equal(formatDuration(59.6), '1:00');
++  assert.equal(formatDuration(3599.5), '1:00:00');
++});
